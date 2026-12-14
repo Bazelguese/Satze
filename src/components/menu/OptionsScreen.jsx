@@ -96,7 +96,7 @@ const CATEGORIES = [
   { id: 'screen', label: 'SCHERMO', sub: 'Modalità · risoluzione · FPS', accent: '#38bdf8', glyph: '▣' },
   { id: 'graphics', label: 'GRAFICA', sub: 'Effetti · transizioni · foil', accent: '#ec4899', glyph: '✦' },
   { id: 'interface', label: 'INTERFACCIA', sub: 'Scala · cursore · scia', accent: '#fbbf24', glyph: '◈' },
-  { id: 'audio', label: 'AUDIO', sub: 'Effetti sonori · volume', accent: '#a78bfa', glyph: '♪' },
+  { id: 'audio', label: 'AUDIO', sub: 'Effetti sonori · musica · volume', accent: '#a78bfa', glyph: '♪' },
 ];
 
 function isTypingTarget(el) {
@@ -366,7 +366,7 @@ export function OptionsScreen({ onClose }) {
       {
         key: 'muted',
         label: 'Effetti sonori',
-        hint: 'Il gioco parte in muto. Silenzia gli effetti (non la musica, quando arriverà).',
+        hint: 'Il gioco parte in muto. Silenzia gli effetti; la musica ha il suo interruttore.',
         type: 'choice',
         value: audio.muted,
         options: [
@@ -386,6 +386,30 @@ export function OptionsScreen({ onClose }) {
         value: Math.round(audio.sfxVolume * 100),
         onPick: (n) => persistAudio({ sfxVolume: n / 100 }),
         disabled: audio.muted,
+      },
+      {
+        key: 'musicMuted',
+        label: 'Musica',
+        hint: 'Musica di menu, preparazione e partita. Indipendente dagli effetti.',
+        type: 'choice',
+        value: audio.musicMuted,
+        options: [
+          { value: false, label: 'Attiva' },
+          { value: true, label: 'Muta' },
+        ],
+        onPick: (v) => {
+          playUiClick();
+          persistAudio({ musicMuted: v });
+        },
+      },
+      {
+        key: 'musicVolume',
+        label: 'Volume musica',
+        hint: audio.musicMuted ? 'La musica è muta: riattivala per regolare il volume.' : 'Volume della musica.',
+        type: 'slider',
+        value: Math.round(audio.musicVolume * 100),
+        onPick: (n) => persistAudio({ musicVolume: n / 100 }),
+        disabled: audio.musicMuted,
       },
     ],
   };
