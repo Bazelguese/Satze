@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { ARMY_COLORS } from '../../data/armies';
+import { subscribeSatzeCursorFeed } from './satzeCursorState';
 
 /**
  * SatzeCursor — puntatore custom (DOM imperativo: nessun re-render per frame).
@@ -81,6 +82,12 @@ function hitHot(target) {
   let t = target?.closest?.('[data-hot],[data-drag],button,a,[role="button"]') || null;
   if (t && t.closest('[data-drag]')) t = null;
   return t;
+}
+
+/** Eventi riportati da un iframe arrivano con `hot` già deciso dal ponte del frame. */
+function hotOf(e) {
+  if (e.hot !== undefined) return e.hot ? e.target : null;
+  return hitHot(e.target);
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -382,7 +389,7 @@ export default function SatzeCursor({
 
       if (e.target !== st.lastHitTarget) {
         st.lastHitTarget = e.target;
-        const t = hitHot(e.target);
+        const t = hotOf(e);
         if (!!t !== st.hot) {
           st.hot = !!t;
           if (t) {
@@ -396,8 +403,8 @@ export default function SatzeCursor({
     };
 
     const onDown = (e) => {
-      const d = e.target?.closest?.('[data-drag]') || null;
-      const hotEl = d ? null : hitHot(e.target);
+      const d = e.hot !== undefined ? null : e.target?.closest?.('[data-drag]') || null;
+      const hotEl = d ? null : hotOf(e);
       const now = performance.now();
       st.giu = true;
       st.presa = null;
@@ -432,8 +439,15 @@ export default function SatzeCursor({
     window.addEventListener('mousemove', onMove, { passive: true });
     window.addEventListener('mousedown', onDown, true);
     window.addEventListener('mouseup', onUp, true);
+    // il mouse dentro un iframe (la campagna) non arriva a window: lo riporta il ponte del frame
+    const stopFeed = subscribeSatzeCursorFeed((type, e) => {
+      if (type === 'move') onMove(e);
+      else if (type === 'down') onDown(e);
+      else if (type === 'up') onUp(e);
+    });
     return () => {
       kickRef.current = () => {};
+      stopFeed();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mousedown', onDown, true);
       window.removeEventListener('mouseup', onUp, true);
