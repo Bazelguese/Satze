@@ -1,20 +1,25 @@
-/** Preferenze audio (mute / volume SFX), persistite in localStorage. */
+/** Preferenze audio (muto e volume di effetti e musica), persistite in localStorage. */
 
 export const AUDIO_SETTINGS_STORAGE_KEY = 'satze_audio_settings';
 export const AUDIO_SETTINGS_CHANGED_EVENT = 'satze-audio-settings-changed';
-export const AUDIO_SETTINGS_SCHEMA_VERSION = 1;
+export const AUDIO_SETTINGS_SCHEMA_VERSION = 2;
 
 /** @typedef {{
  *   schemaVersion: number,
  *   muted: boolean,
  *   sfxVolume: number,
- * }} AudioSettings */
+ *   musicMuted: boolean,
+ *   musicVolume: number,
+ * }} AudioSettings
+ * `muted` silenzia solo gli effetti; la musica ha il suo muto. */
 
 /** @type {AudioSettings} */
 export const DEFAULT_AUDIO_SETTINGS = {
   schemaVersion: AUDIO_SETTINGS_SCHEMA_VERSION,
   muted: false,
   sfxVolume: 0.7,
+  musicMuted: false,
+  musicVolume: 0.5,
 };
 
 function readStorage() {
@@ -23,9 +28,10 @@ function readStorage() {
   return null;
 }
 
-function clampVolume(v) {
+function clampVolume(v, fallback) {
+  if (v == null) return fallback;
   const n = Number(v);
-  if (!Number.isFinite(n)) return DEFAULT_AUDIO_SETTINGS.sfxVolume;
+  if (!Number.isFinite(n)) return fallback;
   return Math.min(1, Math.max(0, n));
 }
 
@@ -39,7 +45,10 @@ export function normalizeAudioSettings(raw) {
   return {
     schemaVersion: AUDIO_SETTINGS_SCHEMA_VERSION,
     muted: Boolean(raw.muted),
-    sfxVolume: clampVolume(raw.sfxVolume),
+    sfxVolume: clampVolume(raw.sfxVolume, DEFAULT_AUDIO_SETTINGS.sfxVolume),
+    // salvataggi della versione 1 non hanno la musica: parte coi valori di default
+    musicMuted: Boolean(raw.musicMuted),
+    musicVolume: clampVolume(raw.musicVolume, DEFAULT_AUDIO_SETTINGS.musicVolume),
   };
 }
 
@@ -87,4 +96,9 @@ export function isAudioMuted() {
 
 export function getSfxVolume() {
   return getAudioSettings().sfxVolume;
+}
+
+export function getMusicVolume() {
+  const s = getAudioSettings();
+  return s.musicMuted ? 0 : s.musicVolume;
 }

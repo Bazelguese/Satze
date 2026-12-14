@@ -86,6 +86,16 @@ const MATCH = {
   seal: 'audio/sfx/match/seal.mp3',
 };
 
+/** Interfaccia sintetizzata da codice (scripts/gen-ui-sounds.mjs): legno, kalimba, tamburo a cornice. */
+const UI = {
+  click: 'audio/sfx/ui/click.wav',
+  navigate: 'audio/sfx/ui/navigate.wav',
+  back: 'audio/sfx/ui/back.wav',
+  select: 'audio/sfx/ui/select.wav',
+  deselect: 'audio/sfx/ui/deselect.wav',
+  roundNext: 'audio/sfx/ui/round-next.wav',
+};
+
 /** Set dei menu (ElevenLabs): carta e inchiostro, come la pennellata del menu principale. */
 const MENU = {
   brush: 'audio/sfx/menu/brush.mp3',
@@ -104,18 +114,18 @@ export const SOUND_HIT_MS = {
 
 /** @type {Record<string, string>} */
 export const SOUND_CATALOG = {
-  [UI_SOUND.CLICK]: FALLBACK.ui, // MENU.click quando generato
+  [UI_SOUND.CLICK]: UI.click,
   // le conferme dei menu usano lo stesso sigillo della conferma in partita
   [UI_SOUND.CONFIRM]: MATCH.confirm,
-  [UI_SOUND.BACK]: FALLBACK.soft, // MENU.back quando generato
-  [UI_SOUND.NAVIGATE]: FALLBACK.soft, // MENU.move quando generato
+  [UI_SOUND.BACK]: UI.back,
+  [UI_SOUND.NAVIGATE]: UI.navigate,
   [UI_SOUND.BRUSH]: MENU.brush,
-  'ui.soft': FALLBACK.soft,
+  'ui.soft': UI.navigate,
 
   [GAME_SOUND.CARD_SELECT]: MATCH.cardArrive,
-  [GAME_SOUND.CARD_DESELECT]: FALLBACK.soft,
+  [GAME_SOUND.CARD_DESELECT]: UI.deselect,
   [GAME_SOUND.CARD_PLACE]: MATCH.cardArrive,
-  [GAME_SOUND.FIELD_SELECT]: FALLBACK.confirm,
+  [GAME_SOUND.FIELD_SELECT]: UI.select,
   [GAME_SOUND.FC_TICK]: MATCH.coin,
   [GAME_SOUND.LOCK_IN]: MATCH.confirm,
   // GAME_SOUND.SHUFFLE: MATCH.shuffleLoop quando generato (il vecchio shuffle.wav in loop sarebbe una raffica)
@@ -136,7 +146,7 @@ export const SOUND_CATALOG = {
   [GAME_SOUND.DUEL_DEFEAT]: MATCH.defeat,
   [GAME_SOUND.DUEL_HP_HIT]: MATCH.hpHit,
   [GAME_SOUND.FIELD_SEAL]: MATCH.seal,
-  [GAME_SOUND.ROUND_NEXT]: FALLBACK.soft,
+  [GAME_SOUND.ROUND_NEXT]: UI.roundNext,
   [GAME_SOUND.ARMY_CONFIRM]: FALLBACK.confirm, // MENU.armySlab quando generato
   [GAME_SOUND.DECK_CONFIRM]: FALLBACK.confirm, // MENU.deckTap quando generato
 

@@ -19,7 +19,7 @@ import { clashContactMs, duelPhaseCues, playDuelPhaseBeat, playPhaseTransition }
 
 test('catalog: id cinematici e fallback', () => {
   assert.equal(cinematicSoundId('LINK_AGENT', 'launch'), 'cinematic.LINK_AGENT.launch');
-  assert.match(resolveSoundSrc(UI_SOUND.CLICK, {}), /audio\/sfx\/ui-click\.wav$/);
+  assert.match(resolveSoundSrc(UI_SOUND.CLICK, {}), /audio\/sfx\/ui\/click\.wav$/);
   assert.match(resolveSoundSrc(GAME_SOUND.DUEL_CLASH, {}), /audio\/sfx\/match\/clash\.mp3$/);
   assert.match(resolveSoundSrc(GAME_SOUND.FC_TICK, {}), /audio\/sfx\/match\/coin\.mp3$/);
   assert.match(resolveSoundSrc(GAME_SOUND.DUEL_COIN, {}), /audio\/sfx\/match\/coin\.mp3$/);

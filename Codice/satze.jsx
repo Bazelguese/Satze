@@ -123,6 +123,7 @@ import { sceneForNotice, scenesForDuelResult, sceneForDebtEscalation } from '../
 import { getEminenceArtUrl } from '../src/data/eminenceArt.js';
 import { playNoticeAudioPreview } from '../src/audio/cinematicAudio.js';
 import { useMatchAudio } from '../src/audio/useMatchAudio.js';
+import { useMusicDirector } from '../src/audio/useMusicDirector.js';
 import { GAME_SOUND, playGame, playGameAt } from '../src/audio/gameSounds.js';
 import { playUiClick } from '../src/audio/soundBus';
 import { formatAIReasoningLogText } from '../src/game/ai/aiDebug.js';
@@ -2129,6 +2130,7 @@ export default function SatzeGame() {
   }, [multiSeatProjectionKey]);
 
   useMatchAudio({ gamePhase, duelPhase, battleResult });
+  useMusicDirector({ gamePhase, gameResult });
 
   // Hook per l'IA (prima di useGameFlow: serve resetAiSession al reset/start partita)
   const ai = useAI(gameState);
