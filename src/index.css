@@ -2528,9 +2528,14 @@ button:disabled {
 .satze-va-ledger__kick { font-size: 8.5px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: #9aa6b8; }
 .satze-va-ledger__name { font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; overflow-wrap: break-word; text-transform: uppercase; color: #fff; line-height: 1.15; text-shadow: 0 0 10px rgba(207, 216, 230, 0.55), 0 1px 2px #000; }
 .satze-va-ledger__ini { position: absolute; right: 0; top: -2px; font-size: 9px; font-weight: 800; letter-spacing: 0.12em; color: #cfd8e6; border: 1px solid rgba(207, 216, 230, 0.5); border-radius: 999px; padding: 2px 7px; }
-.satze-va-ledger__ticks { position: relative; height: 3px; margin: 8px 0 6px; background: repeating-linear-gradient(90deg, rgba(209, 222, 242, 0.5) 0 2px, transparent 2px 7px); animation: satzeVaLedgerTicks 8s linear infinite; }
+.satze-va-ledger__ticks { position: relative; height: 3px; margin: 8px 0 6px; }
+/* le tacche scorrono come una striscia traslata (compositor), non spostando il background:
+   un background-position animato si ridipinge sul thread principale a ogni frame.
+   La striscia parte 70px a sinistra (10 periodi da 7px): la fase a x=0 resta quella di prima. */
+.satze-va-ledger__tick-strip { position: absolute; inset: 0; overflow: hidden; }
+.satze-va-ledger__tick-strip::before { content: ''; position: absolute; top: 0; bottom: 0; left: -70px; right: 0; background: repeating-linear-gradient(90deg, rgba(209, 222, 242, 0.5) 0 2px, transparent 2px 7px); animation: satzeVaLedgerTicks 8s linear infinite; }
 .satze-va-ledger__ticks::after { content: ''; position: absolute; left: 0; top: -1px; width: 64px; height: 5px; background: linear-gradient(90deg, var(--acc), transparent); opacity: 0.85; }
-@keyframes satzeVaLedgerTicks { to { background-position: 70px 0; } }
+@keyframes satzeVaLedgerTicks { from { transform: translateX(0); } to { transform: translateX(70px); } }
 .satze-va-ledger__body { position: relative; flex: 1; display: flex; flex-direction: column; }
 .satze-va-ledger__rule { margin-top: auto !important; } /* il VA resta in fondo alla scheda */
 .satze-va-ledger__row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 27px; border-bottom: 1px solid rgba(180, 191, 208, 0.1); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #8f9bae; }

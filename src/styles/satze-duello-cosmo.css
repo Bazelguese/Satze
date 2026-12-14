@@ -204,8 +204,20 @@ body.graphics-prova .hud-cosmo .satze-battlefield-panel > .satze-bf-portal-slot,
   position: absolute;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 0 3px rgba(180, 191, 208, .55));
 }
+/* una runa: 12x12 px centrati sul punto del percorso, ruotata lungo la tangente come animateMotion rotate="auto".
+   I keyframes bf-rune-lap (solo transform) li genera Battlefield.jsx dall'ellisse del portale. */
+.satze-bf-portal-rune-m {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+  animation: bf-rune-lap var(--rune-lap, 60s) linear infinite;
+}
+.satze-bf-portal-rune-m > svg { display: block; width: 12px; height: 12px; overflow: visible; }
+.satze-bf-portal-rune-m .satze-bf-portal-rune { filter: drop-shadow(0 0 3px rgba(180, 191, 208, .55)); }
 .satze-bf-portal-rune {
   fill: none;
   stroke: #cfd8e6;

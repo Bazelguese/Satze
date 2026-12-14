@@ -30,6 +30,57 @@ const PORTAL_RUNES = [
 const PORTAL_RUNE_SEQ = [0, 3, 7, 1, 5, 2, 8, 4, 6, 0, 2, 7, 3, 1, 8, 5, 4, 6, 1, 7, 0, 3, 5, 8];
 const RUNE_GAP = 8;    // distanza delle rune dal bordo dell'ellisse (px): dove prima c'era il tratteggio
 const RUNE_LAP_S = 60; // un giro completo in secondi
+/** centro dell'anello di rune nel riquadro del portale (vedi FieldPortal: bw = (RX + 60) * 2) */
+const RUNE_BOX_CX = PORTAL_RX + 60;
+const RUNE_BOX_CY = PORTAL_RY + 60;
+const RUNE_STEPS = 240;
+
+/**
+ * Il giro delle rune come keyframes di sola transform: il compositor li anima da solo, senza un
+ * frame del thread principale a ogni vsync (offset-path e animateMotion invece girano lì).
+ * Stesso percorso di prima: l'ellisse a RUNE_GAP dal bordo, partenza da sinistra in senso orario,
+ * velocità costante lungo la curva e runa ruotata lungo la tangente (rotate="auto").
+ * I punti sono alla stessa distanza lungo l'ellisse; tra due punti lo scarto dalla curva è di ~0,01 px.
+ */
+function runeLapKeyframes() {
+  const a = PORTAL_RX + RUNE_GAP;
+  const b = PORTAL_RY + RUNE_GAP;
+  const DENSE = 4096;
+  const pts = [];
+  let len = 0;
+  for (let i = 0; i <= DENSE; i++) {
+    const th = Math.PI + (2 * Math.PI * i) / DENSE;
+    const p = { x: RUNE_BOX_CX + a * Math.cos(th), y: RUNE_BOX_CY + b * Math.sin(th), th };
+    if (i) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+    p.s = len;
+    pts.push(p);
+  }
+  const frames = [];
+  let j = 0;
+  let prevRot = null;
+  for (let k = 0; k <= RUNE_STEPS; k++) {
+    const want = (len * k) / RUNE_STEPS;
+    while (j < DENSE - 1 && pts[j + 1].s < want) j++;
+    const p0 = pts[j];
+    const p1 = pts[j + 1];
+    const f = (want - p0.s) / (p1.s - p0.s || 1);
+    const th = p0.th + (p1.th - p0.th) * f;
+    const x = p0.x + (p1.x - p0.x) * f;
+    const y = p0.y + (p1.y - p0.y) * f;
+    let rot = (Math.atan2(b * Math.cos(th), -a * Math.sin(th)) * 180) / Math.PI;
+    if (prevRot != null) while (rot - prevRot > 180) rot -= 360;
+    if (prevRot != null) while (prevRot - rot > 180) rot += 360;
+    prevRot = rot;
+    frames.push(`${((100 * k) / RUNE_STEPS).toFixed(4)}%{transform:translate(${(x - 6).toFixed(3)}px,${(y - 6).toFixed(3)}px) rotate(${rot.toFixed(3)}deg)}`);
+  }
+  return `@keyframes bf-rune-lap{${frames.join('')}}`;
+}
+if (typeof document !== 'undefined' && !document.getElementById('bf-rune-lap-keyframes')) {
+  const style = document.createElement('style');
+  style.id = 'bf-rune-lap-keyframes';
+  style.textContent = runeLapKeyframes();
+  document.head.appendChild(style);
+}
 
 /** Fasi del round (regolamento): 1–4 prima del Duello, 5.1–5.6 dentro il Duello */
 export const ROUND_STEPS = [
@@ -255,35 +306,28 @@ function FieldPortal({ field, cursed, curseAccent, step, introKey = 0, actions =
           </div>
         )}
       </div>
-      {/* anello di rune (le stesse delle carte) che scorrono lungo l'ellisse */}
-      <svg
+      {/* anello di rune (le stesse delle carte) che scorrono lungo l'ellisse. Ogni runa è un livello
+          suo, mosso dal compositor con i keyframes di runeLapKeyframes, col bagliore disegnato una
+          volta sola: con animateMotion dentro un solo svg filtrato l'anello intero veniva ridipinto
+          e sfocato a ogni frame, per un movimento di pochi px al secondo. */}
+      <div
         className="satze-bf-portal-runes"
-        width={bw}
-        height={bh}
-        viewBox={`0 0 ${bw} ${bh}`}
-        style={{ left: RX - cx, top: RY - cy }}
+        style={{ left: RX - cx, top: RY - cy, width: bw, height: bh, '--rune-lap': `${RUNE_LAP_S}s` }}
         aria-hidden
       >
-        <defs>
-          <path
-            id="bf-rune-ring"
-            d={`M ${cx - RX - RUNE_GAP} ${cy} A ${RX + RUNE_GAP} ${RY + RUNE_GAP} 0 1 1 ${cx + RX + RUNE_GAP} ${cy} A ${RX + RUNE_GAP} ${RY + RUNE_GAP} 0 1 1 ${cx - RX - RUNE_GAP} ${cy}`}
-          />
-        </defs>
         {PORTAL_RUNE_SEQ.map((idx, i) => (
-          <g key={i}>
-            <animateMotion
-              dur={`${RUNE_LAP_S}s`}
-              repeatCount="indefinite"
-              rotate="auto"
-              begin={`${(-RUNE_LAP_S * i) / PORTAL_RUNE_SEQ.length}s`}
-            >
-              <mpath href="#bf-rune-ring" />
-            </animateMotion>
-            <path d={PORTAL_RUNES[idx]} className="satze-bf-portal-rune" transform="scale(1.1)" />
-          </g>
+          // si anima lo span e non l'svg: Chromium non porta sul compositor una transform animata su un <svg>
+          <span
+            key={i}
+            className="satze-bf-portal-rune-m"
+            style={{ animationDelay: `${(-RUNE_LAP_S * i) / PORTAL_RUNE_SEQ.length}s` }}
+          >
+            <svg viewBox="-6 -6 12 12">
+              <path d={PORTAL_RUNES[idx]} className="satze-bf-portal-rune" transform="scale(1.1)" />
+            </svg>
+          </span>
         ))}
-      </svg>
+      </div>
       <PortalArcActions actions={actions} RX={RX} RY={RY} />
       {field && (
         <svg
