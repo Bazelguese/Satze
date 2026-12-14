@@ -128,7 +128,7 @@ export function DuelVaLedger({
           </div>
           <span className="satze-va-ledger__ini">{initiativeFirst ? '1°' : '2°'}</span>
         </div>
-        <div className="satze-va-ledger__ticks" />
+        <div className="satze-va-ledger__ticks"><span className="satze-va-ledger__tick-strip" /></div>
         <div className="satze-va-ledger__body" ref={bodyRef}>
           <div className="satze-va-ledger__row">
             <span>POT</span>

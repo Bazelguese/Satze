@@ -92,12 +92,21 @@ function hotOf(e) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * Scrive un attributo solo se cambia. Il ciclo del cursore gira a ogni frame anche col mouse fermo
+ * su qualcosa di cliccabile: riscrivere ogni volta gli stessi valori invalidava il filtro della punta
+ * (layout, ridisegno e layerizzazione della pagina a ogni frame).
+ */
+function setAttr(el, name, value) {
+  if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
 function setFillStroke(el, fill, stroke = INK, strokeWidth = 0.9) {
   if (!el) return;
-  el.setAttribute('fill', fill);
-  el.setAttribute('stroke', stroke);
-  el.setAttribute('stroke-width', String(strokeWidth));
-  el.setAttribute('stroke-linejoin', 'miter');
+  setAttr(el, 'fill', fill);
+  setAttr(el, 'stroke', stroke);
+  setAttr(el, 'stroke-width', String(strokeWidth));
+  setAttr(el, 'stroke-linejoin', 'miter');
 }
 
 /**
@@ -133,7 +142,7 @@ export default function SatzeCursor({
   const beamCoreRef = useRef(null);
 
   const st = useRef({
-    x: -100, y: -100, vel: 0, traccia: [],
+    x: -100, y: -100, vel: 0, traccia: [], trailPool: [],
     hot: false, giu: false, presa: null, t0: 0,
     tPresa: 0, lastMove: 0, lastHitTarget: null,
     finger: { mode: 'hidden', t0: 0, est0: 0 },
@@ -231,9 +240,13 @@ export default function SatzeCursor({
       const trailGroup = trailGroupRef.current;
       const trailSvg = trailSvgRef.current;
       if (trailGroup && trailSvg) {
-        while (trailGroup.firstChild) trailGroup.removeChild(trailGroup.firstChild);
+        // I poligoni della scia si riusano da un frame all'altro: ricrearli tutti a ogni frame
+        // costava layout e layerizzazione dell'intera pagina a ogni movimento del mouse.
+        if (st.trailPool.length && st.trailPool[0].parentNode !== trailGroup) st.trailPool = [];
+        const pool = st.trailPool;
+        let used = 0;
         const showTrail = p.trail && st.traccia.length > 1;
-        trailSvg.style.display = showTrail ? 'block' : 'none';
+        if (trailSvg.style.display !== (showTrail ? 'block' : 'none')) trailSvg.style.display = showTrail ? 'block' : 'none';
         if (showTrail) {
           const forza = Math.min(1, Math.max(0, st.vel - 1) / 14);
           const k = K * sizeMul;
@@ -251,7 +264,14 @@ export default function SatzeCursor({
             const r2 = 1 - t2;
             const opac = r * r * 0.8 * Math.max(forza, 0.35 * age) * age;
             if (opac < 0.015) continue;
-            const poly = document.createElementNS(SVG_NS, 'polygon');
+            let poly = pool[used];
+            if (!poly) {
+              poly = document.createElementNS(SVG_NS, 'polygon');
+              trailGroup.appendChild(poly);
+              pool[used] = poly;
+            }
+            if (poly.style.display) poly.style.display = '';
+            used += 1;
             poly.setAttribute(
               'points',
               [
@@ -261,10 +281,12 @@ export default function SatzeCursor({
                 pts[i + 1].x, pts[i + 1].y,
               ].join(' ')
             );
-            poly.setAttribute('fill', accent);
-            poly.setAttribute('opacity', String(opac));
-            trailGroup.appendChild(poly);
+            setAttr(poly, 'fill', accent);
+            setAttr(poly, 'opacity', String(opac));
           }
+        }
+        for (let j = used; j < pool.length; j++) {
+          if (pool[j].style.display !== 'none') pool[j].style.display = 'none';
         }
       }
 
@@ -311,13 +333,13 @@ export default function SatzeCursor({
         const tr = (rot, off) =>
           `translate(${off[0] * ce} ${off[1] * ce}) rotate(${rot * ce} ${P[0]} ${P[1]})`;
         if (gripBodyRef.current) {
-          gripBodyRef.current.setAttribute('transform', tr(LAMA_R.rotCorpo, LAMA_R.corpo));
+          setAttr(gripBodyRef.current, 'transform', tr(LAMA_R.rotCorpo, LAMA_R.corpo));
           const bodyPath = gripBodyRef.current.querySelector('path');
           setFillStroke(bodyPath, fillCorpo);
-          bodyPath?.setAttribute('fill-rule', 'evenodd');
+          setAttr(bodyPath, 'fill-rule', 'evenodd');
         }
         if (gripFaceRef.current) {
-          gripFaceRef.current.setAttribute('transform', tr(LAMA_R.rotFaccia, LAMA_R.faccia));
+          setAttr(gripFaceRef.current, 'transform', tr(LAMA_R.rotFaccia, LAMA_R.faccia));
           setFillStroke(gripFaceRef.current.querySelector('path'), fillFaccia);
         }
       } else {
@@ -346,8 +368,8 @@ export default function SatzeCursor({
           } else if (fMode === 'retract') {
             est = Math.max(0.03, fEst0 * (1 - fingerIn(fT, i)));
           }
-          el.setAttribute('d', ditoPath(i, morph, est));
-          el.setAttribute('fill', accent);
+          setAttr(el, 'd', ditoPath(i, morph, est));
+          setAttr(el, 'fill', accent);
         }
       }
     };
@@ -481,10 +503,12 @@ export default function SatzeCursor({
           height: '100%',
           overflow: 'visible',
           display: 'none',
-          filter: 'blur(1px)',
+          // livello suo: la scia si ridisegna da sola, non insieme a ciò che le sta sotto;
+          // la sfocatura sta sul gruppo, così si rasterizza con la scia e non diventa un passaggio del compositor
+          willChange: 'transform',
         }}
       >
-        <g ref={trailGroupRef} />
+        <g ref={trailGroupRef} style={{ filter: 'blur(1px)' }} />
       </svg>
       <div
         ref={beamWrapRef}
