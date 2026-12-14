@@ -41,3 +41,20 @@ export function subscribeSatzeCursor(listener) {
   listener(state);
   return () => listeners.delete(listener);
 }
+
+/**
+ * Eventi del mouse che la finestra del gioco non vede: quelli dentro un iframe
+ * (la campagna). Il ponte del frame li riporta qui già in coordinate della
+ * pagina del gioco; SatzeCursor li tratta come i suoi.
+ * evento: { clientX, clientY, target, hot? } — hot già deciso dal ponte.
+ */
+const feeds = new Set();
+
+export function feedSatzeCursor(type, event) {
+  feeds.forEach((feed) => feed(type, event));
+}
+
+export function subscribeSatzeCursorFeed(feed) {
+  feeds.add(feed);
+  return () => feeds.delete(feed);
+}

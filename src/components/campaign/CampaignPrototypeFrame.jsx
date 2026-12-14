@@ -12,6 +12,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadCampaignRun } from '../../campaign/state/persistence.js';
 import { firstActRunNode } from '../../campaign/state/firstActState.js';
+import { attachFrameCursorBridge } from '../cursor/frameCursorBridge.js';
 
 const FRAME_SRC = `${import.meta.env.BASE_URL}prototipi/campagna-cael/index.html`;
 
@@ -57,6 +58,9 @@ export function CampaignPrototypeFrame({ campaignSaveSlot = 0, onStartMission, o
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [campaignSaveSlot]);
+
+  // il mouse nel frame non arriva al gioco: il ponte lo riporta al cursore custom
+  useEffect(() => attachFrameCursorBridge(frameRef.current), []);
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#000' }}>
