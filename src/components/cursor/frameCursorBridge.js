@@ -9,7 +9,9 @@
  * - decide se sotto il puntatore c'è qualcosa di cliccabile, con le regole
  *   `cursor: pointer` dei fogli di stile del frame (più bottoni e link);
  * - nasconde il cursore di sistema nel frame finché il gioco usa quello custom
- *   (la classe satze-custom-cursor di <html> viene copiata nel frame).
+ *   (la classe satze-custom-cursor di <html> viene copiata nel frame);
+ * - passa al gioco i tasti funzione (F9 diagnostica, F10 registratore di
+ *   prestazioni): col frame a fuoco la finestra del gioco non li riceve.
  */
 
 import { feedSatzeCursor } from './satzeCursorState';
@@ -18,6 +20,7 @@ const CURSOR_CLASS = 'satze-custom-cursor';
 const STYLE_ID = 'satze-frame-cursor-style';
 const BASE_HOT = ['button', 'a[href]', '[role="button"]', '[data-hot]', 'select', 'summary'];
 const NOT_HOT = ':disabled,[aria-disabled="true"]';
+const FUNCTION_KEY = /^F([1-9]|1[0-2])$/;
 
 /** "a, b:is(c, d)" → ["a", "b:is(c, d)"]: virgole solo al livello più esterno. */
 function splitSelectorList(text) {
@@ -131,6 +134,13 @@ export function attachFrameCursorBridge(frame) {
     const onDrag = (e) => {
       if (e.clientX || e.clientY) onMove(e);
     };
+    const onKey = (e) => {
+      if (!FUNCTION_KEY.test(e.key)) return;
+      window.dispatchEvent(new KeyboardEvent('keydown', {
+        key: e.key, code: e.code, altKey: e.altKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey, repeat: e.repeat,
+      }));
+    };
+    win.addEventListener('keydown', onKey, true);
     win.addEventListener('mousemove', onMove, { capture: true, passive: true });
     win.addEventListener('mousedown', onDown, true);
     win.addEventListener('mouseup', onUp, true);
@@ -139,6 +149,7 @@ export function attachFrameCursorBridge(frame) {
     win.addEventListener('drop', onUp, true);
     detachDoc = () => {
       try {
+        win.removeEventListener('keydown', onKey, true);
         win.removeEventListener('mousemove', onMove, { capture: true });
         win.removeEventListener('mousedown', onDown, true);
         win.removeEventListener('mouseup', onUp, true);

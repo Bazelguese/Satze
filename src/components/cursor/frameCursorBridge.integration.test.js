@@ -95,3 +95,15 @@ it('nasconde il cursore di sistema nel frame solo finché il gioco usa quello cu
   await new Promise((r) => setTimeout(r, 0)); // MutationObserver
   expect(doc.documentElement.classList.contains('satze-custom-cursor')).toBe(false);
 });
+
+it('passa al gioco i tasti funzione premuti nel frame, non gli altri', () => {
+  const { frame, win } = fakeFrame('<p>x</p>');
+  cleanups.push(attachFrameCursorBridge(frame));
+  frame.dispatchEvent(new Event('load'));
+  const keys = [];
+  const onKey = (e) => keys.push(e.key);
+  window.addEventListener('keydown', onKey);
+  cleanups.push(() => window.removeEventListener('keydown', onKey));
+  for (const key of ['F10', 'Escape', 'F9', 'f', 'F13']) win.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  expect(keys).toEqual(['F10', 'F9']);
+});
