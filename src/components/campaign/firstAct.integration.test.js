@@ -180,7 +180,11 @@ it.each([[1920,1080],[1280,720],[2560,1080]])('fits the campaign in the real due
   const computed=getComputedStyle(scene);
   expect(computed.width).toBe(canvas.style.width);expect(computed.height).toBe(canvas.style.height);
   expect(computed.overflow).toBe('hidden');
-  expect(canvas.style.transform).toBe(`scale(${Math.min(width/1920,height/1080)})`);
+  const scale=Math.min(width/1920,height/1080),slot=canvas.parentElement;
+  expect(Number(canvas.style.zoom)).toBe(scale);expect(canvas.style.transform).toBe('');expect(canvas.style.contain).toBe('paint');
+  const slotW=parseFloat(slot.style.width),slotH=parseFloat(slot.style.height);
+  expect(slotW).toBeCloseTo(1920*scale);expect(slotH).toBeCloseTo(1080*scale);
+  expect(slotW).toBeLessThanOrEqual(width);expect(slotH).toBeLessThanOrEqual(height);
   const point=host.querySelector('[data-node-id="I1"]'),medallion=point.querySelector('.cs-node-medallion');
   expect(getComputedStyle(medallion).height).toBe('76px');
   expect(getComputedStyle(point).transform).toBe('translate(-50%,-38px)');
