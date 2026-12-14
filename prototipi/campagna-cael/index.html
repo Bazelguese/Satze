@@ -329,7 +329,10 @@ body.ingame input, body.ingame textarea, body.ingame [contenteditable="true"] { 
 .band.top i { background: var(--stars), linear-gradient(100deg, #07061a 0 50%, #140f45 70%, #2b1a6b 88%, #4a2a8f 100%); background-size: 520px 132px, auto; clip-path: polygon(0 0, 100% 0, 100% 70%, 0 93%); }
 .band .eye { position: absolute; width: var(--ew, 54px); opacity: var(--eo, .5); filter: drop-shadow(0 0 10px #a288fb) drop-shadow(0 0 22px #6d3fd8); transition: opacity .6s; }
 .band .eye svg { display: block; width: 100%; height: auto; overflow: visible; }
-.band .eye .lid { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(0); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
+/* the eye is three html layers (almond, clipped iris, outline) so the lid and the iris move on the compositor:
+   moved inside one svg, every glance and blink re-rasterised the eye with its two glows, every frame */
+.band .eye .lid { display: block; position: relative; transform-origin: 50% 50%; transform: scaleY(0); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
+.band .eye .lid > span, .band .eye .lid > .eo { position: absolute; inset: 0; }
 .band .eye.open .lid { transform: scaleY(1); }
 .band .eye.blink .lid { transform: scaleY(.06); transition-duration: .09s; }
 .band .eye .iris { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
@@ -1480,9 +1483,11 @@ body.ingame input, body.ingame textarea, body.ingame [contenteditable="true"] { 
 .v-etereo .fan .ptop .phub .hn { font-family: var(--f-disp); fill: #07061a; text-anchor: middle; }
 .v-etereo .fan .ptop .phub .hs { font-family: var(--f-body); font-weight: 800; letter-spacing: .3em; fill: #07061a; text-anchor: middle; }
 /* the ring of runes, the Figli's violet, turning slowly; a glyph flickers now and then */
-.v-etereo .fan .ptop .prr { transform-box: fill-box; transform-origin: center; animation: spin 40s linear infinite; }
-.v-etereo .fan .ptop .prr path { fill: none; stroke: #a288fb; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #6d3fd8); animation: runeFlick 3.6s var(--d) ease-in-out infinite; }
-.v-etereo .fan .ptop .prr path.hi { stroke: #e2d8ff; }
+/* the ring sits in its own svg, just under the plate's top, and that svg turns: the compositor turns it, nothing is painted again
+   (turning it inside the top svg re-rasterised all sixty glowing runes every frame) */
+.v-etereo .fan .prrs { animation: spin 40s linear infinite; }
+.v-etereo .fan .prr path { fill: none; stroke: #a288fb; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #6d3fd8); animation: runeFlick 3.6s var(--d) ease-in-out infinite; }
+.v-etereo .fan .prr path.hi { stroke: #e2d8ff; }
 @keyframes runeFlick { 50% { opacity: .35; } }
 .v-etereo .fan .plab { position: absolute; left: 0; top: 14px; display: grid; gap: 2px; justify-items: start; transform: rotate(-3deg); }
 .v-etereo .fan .plab b { font: 400 30px/1 var(--f-disp); color: var(--bone); text-transform: uppercase; text-shadow: 3px 3px 0 #000; }
@@ -2381,9 +2386,9 @@ function plateHTML(d) {
   return `<span class="pcam cards" style="left:${c.cx - c.D / 2 - c.x0}px;top:${c.cy - c.D / 2 - 976}px;width:${c.D}px;height:${c.D}px;perspective:${c.persp}px">
     <span class="pplat" style="transform:rotateX(${c.rx}deg) rotateY(${c.ry}deg) rotateZ(${c.rz}deg)">
       <span class="pshadow" style="transform:translateZ(${-c.drop - c.thick}px) scale(1.05)"></span><span class="pswirl2" style="opacity:${c.swirlI};transform:translateZ(${-c.thick - 2}px)"></span><span class="psun2" style="transform:translateZ(${-c.thick - 1}px)"></span>
-      ${sides}<svg class="ptop" ${vb} aria-hidden="true"><defs><linearGradient id="plSheen" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#05040f" stop-opacity="0"/><stop offset="1" stop-color="#05040f" stop-opacity=".45"/></linearGradient>
+      ${sides}<span style="transform:translateZ(-1px)"><svg class="prrs" ${vb} style="animation-duration:${c.runeSpin}s" aria-hidden="true"><g class="prr">${runes}</g></svg></span><svg class="ptop" ${vb} aria-hidden="true"><defs><linearGradient id="plSheen" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#05040f" stop-opacity="0"/><stop offset="1" stop-color="#05040f" stop-opacity=".45"/></linearGradient>
         <radialGradient id="plHub" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#f1dcaa"/><stop offset=".75" stop-color="#c7ad71"/><stop offset="1" stop-color="#8a6a36"/></radialGradient></defs>
-        <g class="prr" style="animation-duration:${c.runeSpin}s">${runes}</g>${top}
+        ${top}
         <g class="phub" data-a="army"><circle class="hb" r="${hs}" fill="url(#plHub)"/><text class="hn" y="${PF(hs * .2)}" style="font-size:${PF(hs * .74)}px">${d.deck.length}/${N}</text><text class="hs" y="${PF(hs * .62)}" style="font-size:${PF(hs * .2)}px">POSTI</text></g></svg>
     </span></span>
     <span class="plab"><b>Esercito</b><span>Lega <em>${d.used}</em>/${d.budget}</span></span>`;
@@ -4304,9 +4309,13 @@ function glitchRansom() {
 let eyeSeq = 0;
 function eyeSvg() {
   const id = `ey${++eyeSeq}`;
-  return `<svg viewBox="0 0 100 50" aria-hidden="true"><defs><clipPath id="${id}c"><path d="M3 25 Q50 -10 97 25 Q50 60 3 25Z"/></clipPath><radialGradient id="${id}g"><stop offset="0" stop-color="#f4f8c8"/><stop offset=".3" stop-color="#d4e08a"/><stop offset=".62" stop-color="#7c4dff"/><stop offset="1" stop-color="#1b1250"/></radialGradient></defs>
-    <g class="lid"><path d="M3 25 Q50 -10 97 25 Q50 60 3 25Z" fill="#0c0828"/><g clip-path="url(#${id}c)"><g class="iris"><circle cx="50" cy="25" r="16" fill="url(#${id}g)"/><ellipse cx="50" cy="25" rx="2.6" ry="12" fill="#05040f"/><circle cx="45" cy="19" r="2" fill="#fff" opacity=".8"/></g></g><path d="M3 25 Q50 -10 97 25 Q50 60 3 25Z" fill="none" stroke="#a288fb" stroke-width="2.5"/></g></svg>`;
+  /* the almond in the eye box's own fractions, for the iris's clip (the box is the 100x50 viewBox) */
+  return `<span class="lid" aria-hidden="true"><svg viewBox="0 0 100 50"><path d="M3 25 Q50 -10 97 25 Q50 60 3 25Z" fill="#0c0828"/></svg>
+    <span style="clip-path:url(#${id}c)"><svg class="iris" viewBox="0 0 100 50"><defs><radialGradient id="${id}g"><stop offset="0" stop-color="#f4f8c8"/><stop offset=".3" stop-color="#d4e08a"/><stop offset=".62" stop-color="#7c4dff"/><stop offset="1" stop-color="#1b1250"/></radialGradient></defs><circle cx="50" cy="25" r="16" fill="url(#${id}g)"/><ellipse cx="50" cy="25" rx="2.6" ry="12" fill="#05040f"/><circle cx="45" cy="19" r="2" fill="#fff" opacity=".8"/></svg></span>
+    <svg class="eo" viewBox="0 0 100 50"><defs><clipPath id="${id}c" clipPathUnits="objectBoundingBox"><path d="M.03 .5 Q.5 -.2 .97 .5 Q.5 1.2 .03 .5Z"/></clipPath></defs><path d="M3 25 Q50 -10 97 25 Q50 60 3 25Z" fill="none" stroke="#a288fb" stroke-width="2.5"/></svg></span>`;
 }
+/* the iris looks by (x, y) in the eye's 100x50 units: as a share of its own box, 1 unit is 1% across and 2% down */
+const irisAt = (x, y) => `translate(${x.toFixed(1)}%, ${(2 * y).toFixed(1)}%)`;
 /* two open eyes of a band never touch and never drift apart: between an eye and its nearest neighbour there is always a gap from EYE_GAP[0] to EYE_GAP[1] */
 const EYE_GAP = [80, 280];
 /* ---------- living cells: the sacrifice's background, as chosen in the Laboratorio delle celle (version J, boiling bubbles).
@@ -4997,7 +5006,7 @@ function startEyes() {
         if (!place()) { setTimeout(life, 700 + Math.random() * 1200); return; }
         me.open = true; e.classList.add('open');
         if (!P.motion) return;
-        const looks = setInterval(() => { iris.style.transform = `translate(${(Math.random() * 26 - 13).toFixed(1)}px, ${(Math.random() * 6 - 3).toFixed(1)}px)`; if (Math.random() < .2) { e.classList.add('blink'); setTimeout(() => e.classList.remove('blink'), 140); } }, 700 + Math.random() * 900);
+        const looks = setInterval(() => { iris.style.transform = irisAt(Math.random() * 26 - 13, Math.random() * 6 - 3); if (Math.random() < .2) { e.classList.add('blink'); setTimeout(() => e.classList.remove('blink'), 140); } }, 700 + Math.random() * 900);
         /* it closes only if every other open eye keeps a neighbour within the largest gap */
         const close = () => {
           const rest = held.filter(o => o !== me && o.open);
